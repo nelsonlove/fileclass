@@ -19,6 +19,7 @@
 import { Modal, Notice, Setting, TFile, TFolder, normalizePath } from "obsidian";
 
 import type FileclassPlugin from "../../main";
+import type { ClassContext } from "../schema/fileclassIndex";
 import { applyTemplate } from "../engine/templateAdapter";
 import { logEvent } from "../log/schemaLog";
 import { ChoiceSuggestModal } from "../fields/input/valueModals";
@@ -51,6 +52,8 @@ export interface CreateNoteRequest {
 	 * table makes a note that is a Todo, or it would vanish from the table that created it.
 	 */
 	seeds?: Seed[];
+	/** Where `fileClass` is read from (§10.3): a class file, a note, a scope. None means the root. */
+	scope?: ClassContext;
 }
 
 /** Obsidian's own "default location for new notes", as a folder path. */
@@ -156,7 +159,7 @@ export async function createNoteWithClass(
 	plugin: FileclassPlugin,
 	req: CreateNoteRequest
 ): Promise<TFile | null> {
-	const parsed = plugin.index.getFileClass(req.fileClass);
+	const parsed = plugin.index.getFileClass(req.fileClass, req.scope);
 	if (!parsed) {
 		new Notice(`Fileclass: "${req.fileClass}" is not a fileClass in this vault.`);
 		return null;
@@ -182,6 +185,7 @@ export async function createNoteWithClass(
 		name: safeFileName(typed, req.fileClass),
 		destination,
 		seeds: req.seeds,
+		scope: req.scope,
 		ifExists: "number",
 		open: true,
 		via: "command",
@@ -213,6 +217,8 @@ export interface NoteCreation {
 	open: boolean;
 	/** Which surface asked, for the log. */
 	via: "command" | "api";
+	/** Where `fileClass` is read from (§10.3): a class file, a note, a scope. None means the root. */
+	scope?: ClassContext;
 }
 
 export type NoteCreationResult =
@@ -231,7 +237,8 @@ export type NoteCreationResult =
 export async function createClassNote(plugin: FileclassPlugin, req: NoteCreation): Promise<NoteCreationResult> {
 	const app = plugin.app;
 	const warnings: string[] = [];
-	const parsed = plugin.index.getFileClass(req.fileClass);
+	const parsed = plugin.index.getFileClass(req.fileClass, req.scope);
+	const classPath = plugin.index.resolveClass(req.fileClass, req.scope);
 	if (!parsed) return { ok: false, message: `Unknown fileClass "${req.fileClass}"`, warnings };
 
 	const folder = noteFolder(parsed.options, obsidianDefaultFolder(plugin), req.destination);
@@ -294,7 +301,14 @@ export async function createClassNote(plugin: FileclassPlugin, req: NoteCreation
 	// carries, which it answers from the metadata cache — empty for a note created a moment ago, so
 	// nothing was inserted at all (measured: a note arrived with its template's frontmatter and none
 	// of its schema). We know the class: it is what was asked for.
-	const fields = plugin.index.getResolvedFields(req.fileClass);
+	const fields = plugin.index.getResolvedFields(req.fileClass, req.scope);
+	// A scope's class binds only notes inside its scope (§10.3). Said, not prevented: the folder is
+	// the class's own setting, or the reader's default, and either may be on purpose.
+	if (classPath && plugin.index.resolveClass(req.fileClass, target) !== classPath) {
+		warnings.push(
+			`at ${target.path}, "${req.fileClass}" means another class or none, not ${classPath} — the note sits outside that class's scope, or in a scope with its own "${req.fileClass}".`
+		);
+	}
 	// Resolved before the write, because `generateMarkdownLink` needs the new note's path and the
 	// write callback is no place to be doing lookups.
 	const plan = planSeeds(
