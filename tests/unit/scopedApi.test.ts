@@ -4,13 +4,17 @@
  */
 import { describe, expect, it, vi } from "vitest";
 
-// The two UI modules the API imports for its interactive calls; neither runs in these tests.
+// The UI modules the API imports for its interactive calls; none runs in these tests.
 vi.mock("../../src/ui/fileClassSchemaModal", () => ({ openFileClassSchema: vi.fn() }));
 vi.mock("../../src/fields/fieldActions", () => ({ clearField: vi.fn() }));
+vi.mock("../../src/commands/createNoteWithClass", () => ({
+	createClassNote: vi.fn(async () => ({ ok: true, file: { path: "made.md" }, warnings: [] })),
+}));
 
 import type FileclassPlugin from "../../main";
 import { API_VERSION, createFileclassApi } from "../../src/api/fileclassApi";
 import { openFileClassSchema } from "../../src/ui/fileClassSchemaModal";
+import { createClassNote } from "../../src/commands/createNoteWithClass";
 import { fixture, indexOver } from "./scopedFixture";
 
 const SESSION_IN_75 = "70-79 H/75 G/75.11 S/session.md";
@@ -110,5 +114,25 @@ describe("API 1.2", () => {
 		expect((await api.openSchema("Score")).ok).toBe(false);
 		expect((await api.openSchema("Score", "70-79 H")).ok).toBe(true);
 		expect(vi.mocked(openFileClassSchema)).toHaveBeenLastCalledWith(expect.anything(), "Score", undefined, "70-79 H");
+	});
+
+	it("createNote reads the class from its scope, and passes the scope on", async () => {
+		const api = apiOver(true);
+		expect((await api.createNote({ fileClass: "Score", name: "A" })).ok).toBe(false);
+		const made = await api.createNote({ fileClass: "Score", name: "A", scope: "70-79 H", open: false });
+		expect(made.ok).toBe(true);
+		expect(vi.mocked(createClassNote)).toHaveBeenLastCalledWith(
+			expect.anything(),
+			expect.objectContaining({ fileClass: "Score", scope: "70-79 H", via: "api" })
+		);
+	});
+
+	it("createNote refuses a scope that names nothing, and creates nothing", async () => {
+		const api = apiOver(true);
+		vi.mocked(createClassNote).mockClear();
+		const result = await api.createNote({ fileClass: "Event/Session", name: "A", scope: "No/such/place" });
+		expect(result.ok).toBe(false);
+		expect(result.message).toMatch(/no scope, note or folder/);
+		expect(vi.mocked(createClassNote)).not.toHaveBeenCalled();
 	});
 });
