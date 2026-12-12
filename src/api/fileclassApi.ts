@@ -233,8 +233,11 @@ export interface FileclassApi {
 	applyValueToPaths(paths: string[], field: string, value: unknown): Promise<BulkResult>;
 
 	// Create (1.2) — the "Create a note with a class" command, without its pickers
-	/** The class's creation destinations, in declared order; null for an unknown class. */
-	noteDestinations(fileClass: string): Promise<NoteDestination[] | null>;
+	/**
+	 * The class's creation destinations, in declared order; null for an unknown class. `scope` reads
+	 * the class name as `createNote({ scope })` does (a `ScopeRef`); omitted, the root's. Since 1.2.
+	 */
+	noteDestinations(fileClass: string, scope?: ScopeRef): Promise<NoteDestination[] | null>;
 	/** Creates a note of a class; never opens a picker, refuses an existing name. */
 	createNote(req: CreateNoteParams): Promise<CreateNoteResult>;
 }
@@ -667,8 +670,8 @@ export function createFileclassApi(plugin: FileclassPlugin): FileclassApi {
 		applyValueWhere: (scope, field, value) => runApply(scope, field, value),
 		applyValueToPaths: (paths, field, value) => runApplyPaths(paths, field, value),
 
-		async noteDestinations(fileClass) {
-			const fc = index.getFileClass(fileClass);
+		async noteDestinations(fileClass, scope) {
+			const fc = index.getFileClass(fileClass, scopeRef(scope));
 			return fc ? noteDestinations(fc.options) : null;
 		},
 

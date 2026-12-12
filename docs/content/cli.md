@@ -46,7 +46,7 @@ values — never `TFile` or field objects with methods); mutations return
 | `setValueWhere(fileClass, field, value, where?, scope?)` | validated bulk write |
 | `previewValueWhere(scope, field, value)` / `applyValueWhere(scope, field, value)` | dry-run, then apply, a bulk edit over a fileClass narrowed by a condition and/or a base view |
 | `applyValueToPaths(paths, field, value)` | the same edit on an explicit list of notes |
-| `noteDestinations(fileClass)` | *1.2* — the class's creation destinations (`{ name?, folder?, template? }`), in declared order; `null` for an unknown class |
+| `noteDestinations(fileClass, scope?)` | *1.2* — the class's creation destinations (`{ name?, folder?, template? }`), in declared order; `null` for an unknown class |
 | `createNote({ fileClass, name, destination?, seeds?, open?, scope? })` | *1.2* — create a note of a class, without any picker |
 
 `setValue` and `setValueWhere` validate before writing and refuse an invalid
@@ -122,7 +122,7 @@ nothing in the vault is refused: thrown by a read, returned as `{ ok: false }`
 by a write. `listNotes`, `validate --fileclass` and `setValueWhere` select the
 notes that carry *that* class: a note in a scope that shadows the name carries
 the shadow, not the class asked for. `BulkScope` (`previewValueWhere`,
-`applyValueWhere`) and `createNote` take the same `scope`.
+`applyValueWhere`), `noteDestinations` and `createNote` take the same `scope`.
 
 > **⚠️ Mutating methods write to disk.** `setValue`, `clearValue`,
 > `insertMissing` and `setValueWhere` change note frontmatter in the live vault;
