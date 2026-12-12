@@ -15,14 +15,14 @@ import type FileclassPlugin from "../../main";
 import { API_VERSION, createFileclassApi } from "../../src/api/fileclassApi";
 import { openFileClassSchema } from "../../src/ui/fileClassSchemaModal";
 import { createClassNote } from "../../src/commands/createNoteWithClass";
-import { fixture, indexOver } from "./scopedFixture";
+import { type Files, fixture, indexOver } from "./scopedFixture";
 
 const SESSION_IN_75 = "70-79 H/75 G/75.11 S/session.md";
 const SCOPED_SESSION = "70-79 H/70 M/70.03 Shapes/classes/Event/Session.md";
 const CASE = "70-79 H/70 M/70.03 Shapes/classes/Score.md";
 
-function apiOver(enableScopedClasses: boolean) {
-	const { index, app, settings } = indexOver(fixture(), { enableScopedClasses });
+function apiOver(enableScopedClasses: boolean, files: Files = fixture()) {
+	const { index, app, settings } = indexOver(files, { enableScopedClasses });
 	const plugin = { app, index, settings, basesAvailable: false } as unknown as FileclassPlugin;
 	return createFileclassApi(plugin);
 }
@@ -134,5 +134,17 @@ describe("API 1.2", () => {
 		expect(result.ok).toBe(false);
 		expect(result.message).toMatch(/no scope, note or folder/);
 		expect(vi.mocked(createClassNote)).not.toHaveBeenCalled();
+	});
+
+	it("noteDestinations reads the class from its scope, as createNote does", async () => {
+		const files = fixture();
+		files["Classes/Event/Session.md"] = { ...files["Classes/Event/Session.md"], newNotes: [{ folder: "Root notes" }] };
+		files[SCOPED_SESSION] = { ...files[SCOPED_SESSION], newNotes: [{ name: "Lesson", folder: "70-79 H/75 G" }] };
+		const api = apiOver(true, files);
+		expect(await api.noteDestinations("Event/Session")).toEqual([{ folder: "Root notes" }]);
+		expect(await api.noteDestinations("Event/Session", SESSION_IN_75)).toEqual([{ name: "Lesson", folder: "70-79 H/75 G" }]);
+		expect(await api.noteDestinations("Score")).toBeNull();
+		expect(await api.noteDestinations("Score", "70-79 H")).toEqual([]);
+		await expect(api.noteDestinations("Event/Session", "No/such/place")).rejects.toThrow(/no scope, note or folder/);
 	});
 });
