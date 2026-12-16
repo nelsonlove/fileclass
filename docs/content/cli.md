@@ -57,7 +57,7 @@ degrade gracefully (return `null` / `[]`) when Bases is unavailable.
 The API is **versioned** (`api.version`, currently `1.2`); breaking changes bump
 it. The plugin driving the CLI must be recent enough to expose `plugin.api`.
 
-`api.features` lists what this build adds beyond its version, so a script can tell it apart from a build with the same version that lacks it. Today it holds `"scoped-classes"`: the calls that take a class name read an optional `scope` (with the Scoped classes setting off, every scope resolves to the root's classes). Check it with `api.features?.includes("scoped-classes")`; a build without the field has none of these features.
+`api.features` lists what this build adds beyond its version, so a script can tell it apart from a build with the same version that lacks it. Today it holds `"scoped-classes"`: the calls that take a class name read an optional `scope` (with the Scoped classes setting off, a scope that names a vault path resolves to the root's classes, and a path that names nothing is still refused). Check it with `api.features?.includes("scoped-classes")`. A build without the field is upstream's, which ignores `scope`, or a fork build older than this field (1000.2.16-nl.1), which reads it without saying so; the `scope` notes marked *1.2* below hold on this fork only.
 
 ### Creating a note (1.2)
 
