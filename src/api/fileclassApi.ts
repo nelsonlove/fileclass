@@ -33,19 +33,27 @@ import { fileClassBaseFile } from "../views/baseSync";
 
 export const API_VERSION = "1.2";
 
+/**
+ * What this build's API adds beyond its `version`, so a script can tell it apart from an API with the same version
+ * that lacks it. `scoped-classes`: the calls that take a class name read an optional `scope`. With the Scoped classes
+ * setting off, a scope that names a vault path resolves to the root's classes; a path that names nothing is still
+ * refused. Fork builds older than this field (1000.2.16-nl.1) read a scope too, without saying so.
+ */
+export const API_FEATURES: readonly string[] = Object.freeze(["scoped-classes"]);
+
 const LINK_TYPES = new Set<string>(["File", "MultiFile", "Media", "MultiMedia"]);
 
 /**
  * Where a class name is read from (§10.3): a scope note's path, a note's path (its scope), a class
- * file's path (its own scope) or a folder's. Omitted, a name means the root's class. Since 1.2.
+ * file's path (its own scope) or a folder's. Omitted, a name means the root's class. Since 1.2 on this fork (the `scoped-classes` feature).
  */
 export type ScopeRef = string;
 
 export interface FileClassSummary {
 	name: string;
-	/** The class file. Since 1.2. */
+	/** The class file. Since 1.2 on this fork (the `scoped-classes` feature). */
 	path: string;
-	/** The scope note of the class's scope, "" for the root. Since 1.2. */
+	/** The scope note of the class's scope, "" for the root. Since 1.2 on this fork (the `scoped-classes` feature). */
 	scope: string;
 	extends: string | null;
 	fieldCount: number;
@@ -61,9 +69,9 @@ export interface FieldDef {
 }
 export interface SchemaDef {
 	name: string;
-	/** The class file. Since 1.2. */
+	/** The class file. Since 1.2 on this fork (the `scoped-classes` feature). */
 	path: string;
-	/** The scope note of the class's scope, "" for the root. Since 1.2. */
+	/** The scope note of the class's scope, "" for the root. Since 1.2 on this fork (the `scoped-classes` feature). */
 	scope: string;
 	ancestors: string[];
 	options: Record<string, unknown>;
@@ -87,7 +95,7 @@ export interface ExplainField {
 export interface NoteExplain {
 	path: string;
 	fileClasses: string[];
-	/** The class file each of `fileClasses` means for this note, in the same order. Since 1.2. */
+	/** The class file each of `fileClasses` means for this note, in the same order. Since 1.2 on this fork (the `scoped-classes` feature). */
 	classPaths: string[];
 	ancestry: string[][];
 	fields: ExplainField[];
@@ -108,7 +116,7 @@ export interface WriteResult {
 /** Empty scope = the whole vault. */
 export interface ValidateScope {
 	fileClass?: string;
-	/** Where `fileClass` is read from (a `ScopeRef`). Since 1.2. */
+	/** Where `fileClass` is read from (a `ScopeRef`). Since 1.2 on this fork (the `scoped-classes` feature). */
 	scope?: ScopeRef;
 	path?: string;
 	folder?: string;
@@ -130,7 +138,7 @@ export interface BulkResult {
 /** Selection for a bulk edit: a fileClass, narrowed by a field condition and/or a base view. */
 export interface BulkScope {
 	fileClass: string;
-	/** Where `fileClass` is read from (a `ScopeRef`). Since 1.2. */
+	/** Where `fileClass` is read from (a `ScopeRef`). Since 1.2 on this fork (the `scoped-classes` feature). */
 	scope?: ScopeRef;
 	/** Simple field condition (field/op/value). */
 	where?: Filter;
@@ -169,7 +177,7 @@ export interface CreateNoteParams {
 	seeds?: CreateNoteSeed[];
 	/** Default true: open the note, then the fields modal when `openFieldsOnCreate` is set. */
 	open?: boolean;
-	/** Where the class name is read from (a `ScopeRef`). Since 1.2. */
+	/** Where the class name is read from (a `ScopeRef`). Since 1.2 on this fork (the `scoped-classes` feature). */
 	scope?: ScopeRef;
 }
 export interface CreateNoteResult {
@@ -182,7 +190,7 @@ export interface CreateNoteResult {
 	warnings?: string[];
 }
 export interface ListOptions {
-	/** Where the class name is read from (a `ScopeRef`). Since 1.2. */
+	/** Where the class name is read from (a `ScopeRef`). Since 1.2 on this fork (the `scoped-classes` feature). */
 	scope?: ScopeRef;
 	columns?: string[];
 	where?: Filter;
@@ -192,6 +200,8 @@ export interface ListOptions {
 export interface FileclassApi {
 	/** Semver of this surface; bumped on breaking changes. */
 	readonly version: string;
+	/** What this build adds beyond `version` (see `API_FEATURES`); check with `api.features?.includes(...)`. */
+	readonly features: readonly string[];
 
 	// Inspect
 	vaultInfo(): Promise<{ name: string; path: string }>;
@@ -235,7 +245,7 @@ export interface FileclassApi {
 	// Create (1.2) — the "Create a note with a class" command, without its pickers
 	/**
 	 * The class's creation destinations, in declared order; null for an unknown class. `scope` reads
-	 * the class name as `createNote({ scope })` does (a `ScopeRef`); omitted, the root's. Since 1.2.
+	 * the class name as `createNote({ scope })` does (a `ScopeRef`); omitted, the root's. Since 1.2 on this fork (the `scoped-classes` feature).
 	 */
 	noteDestinations(fileClass: string, scope?: ScopeRef): Promise<NoteDestination[] | null>;
 	/** Creates a note of a class; never opens a picker, refuses an existing name. */
@@ -450,6 +460,7 @@ export function createFileclassApi(plugin: FileclassPlugin): FileclassApi {
 
 	return {
 		version: API_VERSION,
+		features: API_FEATURES,
 
 		async vaultInfo() {
 			const adapter = app.vault.adapter as unknown as {

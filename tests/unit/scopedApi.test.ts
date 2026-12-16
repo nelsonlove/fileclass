@@ -32,6 +32,15 @@ describe("API 1.2", () => {
 		expect(API_VERSION).toBe("1.2");
 	});
 
+	it("says it reads a scope, on and off", () => {
+		for (const on of [false, true]) {
+			const api = apiOver(on);
+			expect(api.version).toBe("1.2");
+			expect(api.features).toContain("scoped-classes");
+			expect(Object.isFrozen(api.features)).toBe(true);
+		}
+	});
+
 	it("a bare name means the root, on and off", async () => {
 		for (const on of [false, true]) {
 			const api = apiOver(on);
