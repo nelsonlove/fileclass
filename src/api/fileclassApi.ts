@@ -33,6 +33,13 @@ import { fileClassBaseFile } from "../views/baseSync";
 
 export const API_VERSION = "1.2";
 
+/**
+ * What this build's API adds beyond its `version`, so a script can tell it apart from an API with the same version
+ * that lacks it. `scoped-classes`: the calls that take a class name read an optional `scope`. With the Scoped classes
+ * setting off, every scope resolves to the root's classes.
+ */
+export const API_FEATURES: readonly string[] = Object.freeze(["scoped-classes"]);
+
 const LINK_TYPES = new Set<string>(["File", "MultiFile", "Media", "MultiMedia"]);
 
 /**
@@ -192,6 +199,8 @@ export interface ListOptions {
 export interface FileclassApi {
 	/** Semver of this surface; bumped on breaking changes. */
 	readonly version: string;
+	/** What this build adds beyond `version` (see `API_FEATURES`); check with `api.features?.includes(...)`. */
+	readonly features: readonly string[];
 
 	// Inspect
 	vaultInfo(): Promise<{ name: string; path: string }>;
@@ -450,6 +459,7 @@ export function createFileclassApi(plugin: FileclassPlugin): FileclassApi {
 
 	return {
 		version: API_VERSION,
+		features: API_FEATURES,
 
 		async vaultInfo() {
 			const adapter = app.vault.adapter as unknown as {

@@ -57,6 +57,8 @@ degrade gracefully (return `null` / `[]`) when Bases is unavailable.
 The API is **versioned** (`api.version`, currently `1.2`); breaking changes bump
 it. The plugin driving the CLI must be recent enough to expose `plugin.api`.
 
+`api.features` lists what this build adds beyond its version, so a script can tell it apart from a build with the same version that lacks it. Today it holds `"scoped-classes"`: the calls that take a class name read an optional `scope` (with the Scoped classes setting off, every scope resolves to the root's classes). Check it with `api.features?.includes("scoped-classes")`; a build without the field has none of these features.
+
 ### Creating a note (1.2)
 
 `createNote` is the **Create a note with a class** command without its pickers:
