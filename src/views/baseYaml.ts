@@ -48,6 +48,12 @@ export interface ClassScope {
 	tags?: readonly string[];
 	/** Folders whose notes bind — subfolders included, as binding is by prefix. */
 	folders?: readonly string[];
+	/**
+	 * Vault paths of the class's own templates (its New notes destinations, #228). They are left
+	 * out of the view: the docs recommend binding a template to its class, and a template is not
+	 * one of the notes the table is about.
+	 */
+	templates?: readonly string[];
 }
 
 /** A view filter is a clause or a nested boolean group. */
@@ -100,26 +106,51 @@ export function fileClassPredicates(scope: ClassScope): string[] {
 }
 
 /**
+ * One `file.path != "…"` clause per template of the class (#228): trimmed, empty ones dropped,
+ * each path once, in declared order — the order matters, since sync compares filters as text.
+ */
+export function templateExclusions(scope: ClassScope): string[] {
+	const seen = new Set<string>();
+	const out: string[] = [];
+	for (const raw of scope.templates ?? []) {
+		const path = raw.trim();
+		if (!path || seen.has(path)) continue;
+		seen.add(path);
+		out.push(`file.path != ${JSON.stringify(path)}`);
+	}
+	return out;
+}
+
+/** Recognises an exclusion clause Fileclass wrote, whatever path it names (a stale one too). */
+const TEMPLATE_EXCLUSION = /^file\.path != "/;
+
+/**
  * The view-level filter object Fileclass owns on a managed view (issue #55).
  * One predicate stays a plain clause; several become an `or` group nested in the
- * `and`, which is where a dependent field's predicate is appended (#19).
+ * `and`, which is where a dependent field's predicate is appended (#19). The class's
+ * templates follow as `and` clauses of their own (#228); a class with none gets the
+ * filter it always had.
  */
 export function fileClassViewFilter(scope: ClassScope): { and: FilterClause[] } {
 	const clauses = fileClassPredicates(scope);
-	return { and: clauses.length > 1 ? [{ or: clauses }] : clauses };
+	const binding: FilterClause[] = clauses.length > 1 ? [{ or: clauses }] : clauses;
+	return { and: [...binding, ...templateExclusions(scope)] };
 }
 
 /**
  * True when a managed view's `filters` is one Fileclass wrote and nobody edited:
  * the legacy single property clause, or an `or` group of nothing but generated
- * predicates. Anything else is the user's, and is never overwritten.
+ * predicates, followed by any number of template exclusions (#228) — whatever
+ * paths they name, so one left by a renamed or removed template is still ours and
+ * a sync brings it up to date. Anything else is the user's, and is never overwritten.
  */
 export function isGeneratedScopeFilter(filters: unknown, scope: ClassScope): boolean {
 	const group: unknown = (filters as { and?: unknown } | null)?.and;
 	// `Array.isArray` widens an `unknown` to `any[]`, which is how an `any` would
 	// creep into a file that forbids it — hence the explicit `unknown[]` casts.
-	if (!Array.isArray(group) || (group as unknown[]).length !== 1) return false;
-	const only: unknown = (group as unknown[])[0];
+	if (!Array.isArray(group) || (group as unknown[]).length < 1) return false;
+	const [only, ...rest] = group as unknown[];
+	if (!rest.every((c) => typeof c === "string" && TEMPLATE_EXCLUSION.test(c))) return false;
 	if (typeof only === "string") {
 		return (
 			only === fileClassFilterClause(scope.alias, scope.name) ||
@@ -422,6 +453,8 @@ export function buildBaseYaml(
 		...(clauses.length > 1
 			? ["        - or:", ...clauses.map((c) => `            - ${c}`)]
 			: [`        - ${clauses[0]}`]),
+		// Single-quoted: a path may hold ` #` or `: `, which would end a plain YAML scalar.
+		...templateExclusions(scope).map((c) => `        - '${c.replace(/'/g, "''")}'`),
 		"    order:",
 		"      - file.name",
 		...rootFieldNames.map((n) => `      - ${yamlScalar(n)}`),

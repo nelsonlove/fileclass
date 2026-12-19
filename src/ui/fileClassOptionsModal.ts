@@ -12,7 +12,7 @@ import { isRootField } from "../schema/field";
 import { parseFileClass } from "../schema/fileClass";
 import { writeOptions } from "../schema/fileClassIo";
 import { buildOptionUpdates, EditableOptions } from "../schema/fileClassWrite";
-import { applyBaseSync, fileClassClaimingView } from "../views/baseSync";
+import { applyBaseSync, classTemplates, fileClassClaimingView } from "../views/baseSync";
 import { ClassScope, isBaseViewSynced } from "../views/baseYaml";
 import { BaseFileSuggest } from "./baseSuggest";
 import { confirmRemoveDestination, editNoteDestination } from "./noteDestinationModal";
@@ -257,6 +257,7 @@ export class FileClassOptionsModal extends Modal {
 			name: this.name,
 			tags,
 			folders: this.opts.filesPaths ?? [],
+			templates: classTemplates(this.opts),
 		};
 	}
 

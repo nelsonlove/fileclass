@@ -536,3 +536,163 @@ describe("a real vault's Tasks base", () => {
 		expect(fieldValuesInFilter(both(week), ["Status"])).toEqual([]);
 	});
 });
+
+describe("the generated view leaves out the class's own templates (#228)", () => {
+	const book = (templates?: string[]) => ({ alias: "fileClass", name: "Book", templates });
+	const bookByFolder = (templates?: string[]) => ({
+		alias: "fileClass",
+		name: "Book",
+		folders: ["Books"],
+		tags: ["novel"],
+		templates,
+	});
+
+	it("a class with no template gets exactly today's filter", () => {
+		expect(fileClassViewFilter(book())).toEqual({ and: ['fileClass.containsAny("Book")'] });
+		expect(fileClassViewFilter(book([]))).toEqual({ and: ['fileClass.containsAny("Book")'] });
+		expect(fileClassViewFilter(book(["", "  "]))).toEqual({ and: ['fileClass.containsAny("Book")'] });
+		expect(buildBaseYaml(book([]), ["author"])).toBe(buildBaseYaml(byProperty("Book"), ["author"]));
+	});
+
+	it("excludes one template beside the binding clause", () => {
+		expect(fileClassViewFilter(book(["Templates/Book.md"]))).toEqual({
+			and: ['fileClass.containsAny("Book")', 'file.path != "Templates/Book.md"'],
+		});
+	});
+
+	it("excludes every template, trimmed and once each, in declared order", () => {
+		expect(
+			fileClassViewFilter(book([" Templates/Book.md ", "Templates/Novel.md", "Templates/Book.md"]))
+		).toEqual({
+			and: [
+				'fileClass.containsAny("Book")',
+				'file.path != "Templates/Book.md"',
+				'file.path != "Templates/Novel.md"',
+			],
+		});
+	});
+
+	it("puts the exclusions beside the or group of a folder- or tag-bound class", () => {
+		expect(fileClassViewFilter(bookByFolder(["Templates/Book.md"]))).toEqual({
+			and: [
+				{ or: ['fileClass.containsAny("Book")', 'file.inFolder("Books")', 'file.hasTag("novel")'] },
+				'file.path != "Templates/Book.md"',
+			],
+		});
+	});
+
+	it("quotes a path with odd characters as JSON does", () => {
+		expect(fileClassViewFilter(book(['T/a "b".md'])).and[1]).toBe('file.path != "T/a \\"b\\".md"');
+	});
+
+	it("writes the exclusions in a new base's YAML", () => {
+		expect(buildBaseYaml(book(["Templates/Book.md", "Templates/Book #2.md"]), ["author"])).toBe(
+			[
+				"views:",
+				"  - type: fileclass-table",
+				'    name: "Book"',
+				"    filters:",
+				"      and:",
+				'        - fileClass.containsAny("Book")',
+				"        - 'file.path != \"Templates/Book.md\"'",
+				"        - 'file.path != \"Templates/Book #2.md\"'",
+				"    order:",
+				"      - file.name",
+				"      - author",
+				"",
+			].join("\n")
+		);
+		expect(buildBaseYaml(bookByFolder(["Templates/Book.md"]), [])).toContain(
+			[
+				"        - or:",
+				'            - fileClass.containsAny("Book")',
+				'            - file.inFolder("Books")',
+				'            - file.hasTag("novel")',
+				"        - 'file.path != \"Templates/Book.md\"'",
+			].join("\n")
+		);
+	});
+
+	it("doubles a single quote in a path, as single-quoted YAML needs", () => {
+		expect(buildBaseYaml(book(["Templates/Bob's book.md"]), [])).toContain(
+			"        - 'file.path != \"Templates/Bob''s book.md\"'"
+		);
+	});
+
+	it("recognises the new shape as its own, a stale exclusion included", () => {
+		const scope = book(["Templates/Book.md"]);
+		expect(isGeneratedScopeFilter(fileClassViewFilter(scope), scope)).toBe(true);
+		// A template renamed or removed since the last sync: still ours, so sync repairs it.
+		expect(
+			isGeneratedScopeFilter({ and: ['fileClass.containsAny("Book")', 'file.path != "Old/Book.md"'] }, book())
+		).toBe(true);
+		expect(
+			isGeneratedScopeFilter(
+				{ and: [{ or: ['fileClass.containsAny("Book")', 'file.inFolder("Books")'] }, 'file.path != "x.md"'] },
+				book()
+			)
+		).toBe(true);
+	});
+
+	it("still treats a hand-added clause as the user's", () => {
+		const scope = book(["Templates/Book.md"]);
+		expect(
+			isGeneratedScopeFilter(
+				{ and: ['fileClass.containsAny("Book")', 'file.path != "Templates/Book.md"', "rating > 3"] },
+				scope
+			)
+		).toBe(false);
+		expect(
+			isGeneratedScopeFilter({ and: ['fileClass.containsAny("Book")', '!file.inFolder("Templates")'] }, scope)
+		).toBe(false);
+		// The binding clause must come first; an exclusion alone is not a scope.
+		expect(isGeneratedScopeFilter({ and: ['file.path != "Templates/Book.md"'] }, scope)).toBe(false);
+		expect(
+			isGeneratedScopeFilter({ and: ['file.path != "x.md"', 'fileClass.containsAny("Book")'] }, scope)
+		).toBe(false);
+		expect(isGeneratedScopeFilter({ and: ['fileClass.containsAny("Book")', 42] }, scope)).toBe(false);
+	});
+
+	interface TestView {
+		type: string;
+		name: string;
+		filters: unknown;
+		order: string[];
+	}
+	const managed = (filters: unknown): { views: TestView[] } => ({
+		views: [{ type: "fileclass-table", name: "Book", filters, order: ["file.name", "author"] }],
+	});
+
+	it("sync adds the exclusion to a filter generated before the template was set", () => {
+		const base = managed({ and: ['fileClass.containsAny("Book")'] });
+		expect(mirrorBaseView(base, "Book", ["author"], book(["Templates/Book.md"]))).toBe(true);
+		expect(base.views[0].filters).toEqual({
+			and: ['fileClass.containsAny("Book")', 'file.path != "Templates/Book.md"'],
+		});
+	});
+
+	it("sync follows a renamed template and drops a removed one", () => {
+		const base = managed({ and: ['fileClass.containsAny("Book")', 'file.path != "Old/Book.md"'] });
+		expect(mirrorBaseView(base, "Book", ["author"], book(["Templates/Book.md"]))).toBe(true);
+		expect(base.views[0].filters).toEqual({
+			and: ['fileClass.containsAny("Book")', 'file.path != "Templates/Book.md"'],
+		});
+		expect(mirrorBaseView(base, "Book", ["author"], book())).toBe(true);
+		expect(base.views[0].filters).toEqual({ and: ['fileClass.containsAny("Book")'] });
+	});
+
+	it("sync leaves a hand-edited filter alone", () => {
+		const mine = { and: ['fileClass.containsAny("Book")', 'file.path != "Old/Book.md"', 'rating > 3'] };
+		const base = managed(structuredClone(mine));
+		expect(mirrorBaseView(base, "Book", ["author"], book(["Templates/Book.md"]))).toBe(false);
+		expect(base.views[0].filters).toEqual(mine);
+	});
+
+	it("sync status reads out of sync when a template was added, and synced after", () => {
+		const scope = book(["Templates/Book.md"]);
+		const base = managed({ and: ['fileClass.containsAny("Book")'] });
+		expect(isBaseViewSynced(base, "Book", ["author"], scope)).toBe(false);
+		mirrorBaseView(base, "Book", ["author"], scope);
+		expect(isBaseViewSynced(base, "Book", ["author"], scope)).toBe(true);
+	});
+});
