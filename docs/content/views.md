@@ -53,6 +53,8 @@ adds its own predicate. A class bound **only by folder or tag** leaves no proper
 on its notes at all: filtering on the property alone returned an empty view, which
 is what a generated base used to do for every folder-mapped class.
 
+**The class's own templates are left out.** Each template named in the class's **New notes** destinations gets an `and` clause of its own, `file.path != "Templates/Book.md"`, after the binding clauses. Binding a template to its class is the recommended route (its fields are then present from the start), but a template is not one of the notes the table is about, and without the clause it showed up as a row with its required fields flagged empty. A class with no template gets the filter it always had. Sync keeps these clauses current when a template is added, renamed or removed, so it treats any `file.path != "…"` clause after the binding as its own: to hide a note by hand, use another form (`file.name != "…"`, `!file.inFolder("…")`), and the filter stays yours.
+
 Two bindings have no Bases equivalent and are therefore outside the filter:
 **bookmark groups**, and a class named by a **Base view**. Notes bound only that
 way won't appear in the generated view — add a clause of your own, and sync will

@@ -88,6 +88,12 @@ describe("the filter keeps the class's whole scope", () => {
 		});
 	});
 
+	it("leaves out the class's own templates, as its managed view does (#228)", () => {
+		expect(reverseViewFilter(scope({ templates: ["Templates/Book.md"] }), "author", "single")).toEqual({
+			and: ['fileClass.containsAny("Book")', 'file.path != "Templates/Book.md"', "author == this.file.asLink()"],
+		});
+	});
+
 	it("keeps folder- and tag-bound notes in scope", () => {
 		// A class claimed by a folder has notes with no `fileClass` property at all; filtering on
 		// the property alone would drop exactly those, which the generator learned the hard way.

@@ -26,6 +26,7 @@ import type { ClassContext, ClassEntry } from "../schema/fileclassIndex";
 import { logEvent } from "../log/schemaLog";
 import { isRootField } from "../schema/field";
 import { FileClassOptions, parseFileClass } from "../schema/fileClass";
+import { NoteTargetOptions, noteDestinations } from "../schema/newNote";
 import { buildBaseYaml, ClassScope, isBaseViewSynced, mirrorBaseView } from "./baseYaml";
 import { hasView } from "./reverseView";
 
@@ -57,7 +58,19 @@ export function classScope(plugin: FileclassPlugin, name: string, ctx?: ClassCon
 		name,
 		tags,
 		folders: options?.filesPaths ?? [],
+		templates: classTemplates(options),
 	};
+}
+
+/**
+ * The vault paths of a class's own templates, so its generated view can leave them out (#228).
+ * Read through `noteDestinations`, which also reads 0.2.13's single `fileClassNoteTemplate`.
+ */
+export function classTemplates(options: NoteTargetOptions | undefined): string[] {
+	return noteDestinations(options ?? {})
+		.map((d) => d.template)
+		.filter((t): t is string => !!t)
+		.map((t) => normalizePath(t));
 }
 
 /** Managed view name for a fileClass (its `baseView`, else its own name). */
