@@ -8,7 +8,7 @@ All notable changes to Fileclass are documented here. The format follows
 
 ### Changed
 
-- **A class's generated view leaves out the class's own templates** ([#228](https://github.com/mdelobelle/fileclass/issues/228)). The docs recommend binding a template to its class, and the template then showed up as a row of the class's table, its required fields flagged empty. Each template named in **New notes** (or the older single template setting) now gets a `file.path != "…"` clause beside the binding; sync adds, renames and removes these clauses, and still leaves a hand-edited filter alone. A class with no template keeps the filter it had.
+- **A class's generated view leaves out the class's own templates** ([#228](https://github.com/mdelobelle/fileclass/issues/228)). The docs recommend binding a template to its class, and the template then showed up as a row of the class's table, its required fields flagged empty. Each template named in **New notes** (or the older single template setting) now gets a `file.path != "…"` clause beside the binding; sync adds, renames and removes these clauses, and still leaves a hand-edited filter alone. A class with no template keeps the filter it had. Upgrade note: sync now reads any `file.path != "…"` clause after the binding as its own, so if you added one by hand to a generated view, the next sync drops it; write it another way (`file.name != "…"`, `!file.inFolder("…")`) to keep it.
 
 ## [0.2.16] - 2026-11-27
 

@@ -397,17 +397,26 @@ canvas file tracking (comes with the planned Canvas engine, §9.1).
 - `baseFileGenerator`: command "Create base for fileClass" → writes
   `<basesFolder>/<FileClass>.base` with one `fileclass-table` view whose
   `order:` = the fileClass fields and whose **view-level** `filters:` is
-  `<alias> == "X"` (respect `settings.fileClassAlias`). Never overwrite an
-  existing file without confirmation.
+  `fileClassViewFilter(scope)`: `<alias>.containsAny("X")` (respect `settings.fileClassAlias`),
+  `or`-ed with one `file.inFolder`/`file.hasTag` clause per folder or tag that binds. Never
+  overwrite an existing file without confirmation.
+- **The class's own templates are out of its view (#228).** Each `newNotes[].template` (or the
+  legacy `fileClassNoteTemplate`, via `noteDestinations`) adds an `and` clause
+  `file.path != "<template>"` after the binding clause or `or` group; a class with no template gets
+  the filter it had. `isGeneratedScopeFilter` reads the binding followed by any `file.path != "`
+  clauses as generated, whatever path they name, so a sync adds, renames and drops them. The cost:
+  a hand-added `file.path != "…"` after the binding is read as ours and dropped by the next sync
+  (the docs point readers to other forms).
 - **View-level fileClass filter (issue #55):** the class filter lives on the
   managed view, not base-wide, so a base can host extra views for other
   fileClasses (a `bookAuthor` view in the `book` base) without them being
   shadowed. Bases ANDs base-level and view-level filters, so a view-level filter
   is equivalent for the managed view (§3.1). Migration-safe: `buildBaseYaml`
   emits view-level for **new** bases; `mirrorBaseView` adds the view-level filter
-  only when it **creates** the managed view, and **never touches an existing
-  view's filters** — legacy base-wide filters are preserved as-is (no silent
-  migration). Sync/regenerate never pushes a per-view scope back to base-wide.
+  when it **creates** the managed view, and on an existing view rewrites it only
+  while `isGeneratedScopeFilter` says it is still exactly what Fileclass wrote; a
+  hand-edited view filter is never touched, and legacy base-wide filters are
+  preserved as-is (no silent migration). Sync/regenerate never pushes a per-view scope back to base-wide.
   Anchored by a unit test (two fileClasses, two views survive a re-sync) and the
   e2e `two-fileclasses.base` fixture.
 - Embeds: users embed bases natively — `![[Some.base]]` or a ```` ```base ````
