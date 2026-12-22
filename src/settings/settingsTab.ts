@@ -3,7 +3,7 @@
  * fileClass notes, the binding alias, and the optional global fileClass.
  * Sentence-case headings and bold literal UI labels per Obsidian guidelines.
  */
-import { App, PluginSettingTab, Setting, setIcon } from "obsidian";
+import { App, Notice, PluginSettingTab, Setting, setIcon } from "obsidian";
 
 import { attachFormatPreview } from "../ui/dateFormatPreview";
 
@@ -112,11 +112,23 @@ export class FileclassSettingTab extends PluginSettingTab {
 				// rename handler may have repaired the list while this tab was open, and an
 				// untouched box must not write the old list back over it.
 				let drawn = area.getValue();
+				let drawnFrom = this.plugin.settings.nonNoteFolders.join("\n");
 				this.commitNonNoteFolders = () => {
 					const text = area.getValue();
 					if (text === drawn) return;
+					// The list changed under the open box (a listed folder was renamed): the box
+					// holds the old names, so writing it would undo the repair. The edit is refused
+					// and said, never merged by guess.
+					if (this.plugin.settings.nonNoteFolders.join("\n") !== drawnFrom) {
+						new Notice(
+							"Fileclass: the folder list changed while the settings were open. " +
+								"Reopen the settings to edit it."
+						);
+						return;
+					}
 					drawn = text;
 					this.plugin.settings.nonNoteFolders = normalizeNonNoteFolders(text);
+					drawnFrom = this.plugin.settings.nonNoteFolders.join("\n");
 					void this.plugin.saveSettings().then(() => this.plugin.index.rebuild());
 				};
 				// "change", not "blur": it fires when the box is left with new text, and not when
