@@ -1,7 +1,13 @@
 import type { App } from "obsidian";
 import { describe, expect, it } from "vitest";
 
-import { inNonNoteFolder, isExcludedFile, isNonNote, normalizeNonNoteFolders } from "../../src/schema/nonNoteFolders";
+import {
+	inNonNoteFolder,
+	isExcludedFile,
+	isNonNote,
+	normalizeNonNoteFolders,
+	renameNonNoteFolders,
+} from "../../src/schema/nonNoteFolders";
 
 describe("normalizeNonNoteFolders", () => {
 	it("gives each folder its trailing slash and drops blanks and duplicates", () => {
@@ -72,5 +78,26 @@ describe("isNonNote", () => {
 		expect(isNonNote(app, both, "Templates/Book.md")).toBe(true);
 		expect(isNonNote(app, both, "Archive/2019.md")).toBe(true);
 		expect(isNonNote(app, both, "Books/Dune.md")).toBe(false);
+	});
+});
+
+describe("renameNonNoteFolders", () => {
+	const list = ["Templates/", "System/Parts/"];
+
+	it("follows a renamed folder", () => {
+		expect(renameNonNoteFolders(list, "Templates", "_templates")).toEqual(["_templates/", "System/Parts/"]);
+	});
+
+	it("follows a moved parent folder", () => {
+		expect(renameNonNoteFolders(list, "System", "Meta/System")).toEqual(["Templates/", "Meta/System/Parts/"]);
+	});
+
+	it("is null when no entry is the folder or inside it", () => {
+		expect(renameNonNoteFolders(list, "Books", "Library")).toBeNull();
+		expect(renameNonNoteFolders(list, "Temp", "Tmp")).toBeNull();
+	});
+
+	it("drops a duplicate the rename makes", () => {
+		expect(renameNonNoteFolders(["A/", "B/"], "A", "B")).toEqual(["B/"]);
 	});
 });

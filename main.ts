@@ -7,7 +7,9 @@
  * Feature logic lives under src/. No Bases/private-internal access happens
  * here — only via the adapter.
  */
-import { Notice, Plugin, TAbstractFile, TFile, WorkspaceLeaf, debounce } from "obsidian";
+import { Notice, Plugin, TAbstractFile, TFile, TFolder, WorkspaceLeaf, debounce } from "obsidian";
+
+import { renameNonNoteFolders } from "./src/schema/nonNoteFolders";
 
 import { setPlugin, clearPlugin } from "./src/globals";
 import { isBasesAvailable, onCorePluginChange } from "obsidian-bases-adapter";
@@ -498,6 +500,14 @@ export default class FileclassPlugin extends Plugin {
 				// note's body on a rename and leaves this one pointing at what moved (#159). Said,
 				// never repaired — the definition is the author's.
 				warnOnStalePaths(this, file, oldPath);
+				// The plugin's own folder list follows a renamed folder (see renameNonNoteFolders).
+				if (file instanceof TFolder) {
+					const next = renameNonNoteFolders(this.settings.nonNoteFolders, oldPath, file.path);
+					if (next) {
+						this.settings.nonNoteFolders = next;
+						void this.saveSettings().then(() => this.index.rebuild());
+					}
+				}
 			})
 		);
 	}

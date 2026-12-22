@@ -44,6 +44,24 @@ export function normalizeNonNoteFolders(value: unknown): string[] {
 	return out;
 }
 
+/**
+ * The list after a folder was renamed or moved: an entry that is the folder, or sits inside it,
+ * follows it. Null when no entry changed. The setting is the plugin's own, so it is repaired; a
+ * stale entry would switch the exception off in silence, and the next bulk insert would fill in
+ * the templates.
+ */
+export function renameNonNoteFolders(list: string[], oldFolder: string, newFolder: string): string[] | null {
+	const from = `${oldFolder.replace(/\/+$/, "")}/`;
+	const to = `${newFolder.replace(/\/+$/, "")}/`;
+	let changed = false;
+	const next = list.map((entry) => {
+		if (!entry.startsWith(from)) return entry;
+		changed = true;
+		return to + entry.slice(from.length);
+	});
+	return changed ? [...new Set(next)] : null;
+}
+
 /** Is this path inside one of the folders the user said hold no notes? */
 export function inNonNoteFolder(settings: Pick<NonNoteSettings, "nonNoteFolders">, path: string): boolean {
 	return settings.nonNoteFolders.some((folder) => path.startsWith(folder));

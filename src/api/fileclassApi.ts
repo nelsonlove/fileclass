@@ -392,7 +392,8 @@ export function createFileclassApi(plugin: FileclassPlugin): FileclassApi {
 		// What is asked for by name is checked whatever it is: one path (above), or a folder that
 		// itself holds no notes ("validate my templates"). Any other sweep leaves the non-notes out.
 		let files = app.vault.getMarkdownFiles();
-		const prefix = scope.folder ? scope.folder.replace(/\/+$/, "") + "/" : "";
+		const folder = scope.folder?.trim().replace(/^\/+/, "").replace(/\/+$/, "");
+		const prefix = folder ? `${folder}/` : "";
 		if (prefix) files = files.filter((f) => f.path.startsWith(prefix));
 		if (!prefix || !isNonNote(app, plugin.settings, prefix)) {
 			files = files.filter((f) => !isNonNote(app, plugin.settings, f.path));

@@ -21,6 +21,15 @@ export class FileclassSettingTab extends PluginSettingTab {
 		super(app, plugin);
 	}
 
+	/** Saves the folders box if its text changed; set while the tab is shown. */
+	private commitNonNoteFolders?: () => void;
+
+	hide(): void {
+		this.commitNonNoteFolders?.();
+		this.commitNonNoteFolders = undefined;
+		super.hide();
+	}
+
 	display(): void {
 		const { containerEl } = this;
 		containerEl.empty();
@@ -98,12 +107,14 @@ export class FileclassSettingTab extends PluginSettingTab {
 					.setValue(this.plugin.settings.nonNoteFolders.map((f) => f.replace(/\/$/, "")).join("\n"));
 				// Saved when the box is left, not per keystroke: a half-typed "Archive/Templates"
 				// would list "Archive" for a moment, and every keystroke would rebuild the index.
-				area.inputEl.addEventListener("blur", () => {
+				// Also on hide(): a box removed while it has the focus does not fire blur everywhere.
+				this.commitNonNoteFolders = () => {
 					const next = normalizeNonNoteFolders(area.getValue());
 					if (next.join("\n") === this.plugin.settings.nonNoteFolders.join("\n")) return;
 					this.plugin.settings.nonNoteFolders = next;
 					void this.plugin.saveSettings().then(() => this.plugin.index.rebuild());
-				});
+				};
+				area.inputEl.addEventListener("blur", () => this.commitNonNoteFolders?.());
 			});
 
 		new Setting(containerEl)
