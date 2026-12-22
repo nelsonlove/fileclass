@@ -3,7 +3,7 @@
  * fileClass notes, the binding alias, and the optional global fileClass.
  * Sentence-case headings and bold literal UI labels per Obsidian guidelines.
  */
-import { App, PluginSettingTab, Setting, setIcon } from "obsidian";
+import { App, Notice, PluginSettingTab, Setting, setIcon } from "obsidian";
 
 import { attachFormatPreview } from "../ui/dateFormatPreview";
 
@@ -13,11 +13,21 @@ import { colorCircleInput } from "../ui/colorInput";
 import { applyDraggableModals } from "../ui/modalDrag";
 import { FolderSuggest } from "../ui/folderSuggest";
 import { UnknownKeysPosition } from "../schema/reorder";
+import { normalizeNonNoteFolders } from "../schema/nonNoteFolders";
 import { normalizeFolderPath } from "./settings";
 
 export class FileclassSettingTab extends PluginSettingTab {
 	constructor(app: App, private readonly plugin: FileclassPlugin) {
 		super(app, plugin);
+	}
+
+	/** Saves the folders box if its text changed; set while the tab is shown. */
+	private commitNonNoteFolders?: () => void;
+
+	hide(): void {
+		this.commitNonNoteFolders?.();
+		this.commitNonNoteFolders = undefined;
+		super.hide();
 	}
 
 	display(): void {
@@ -83,6 +93,49 @@ export class FileclassSettingTab extends PluginSettingTab {
 					this.plugin.index.rebuild();
 				});
 			});
+
+		new Setting(containerEl)
+			.setName("Folders that hold no notes")
+			.setDesc(
+				"One folder per line, for example a templates folder or a folder of embedded parts. " +
+					"A file in one gets no global fileClass, and is left out of validation and note lists. " +
+					"A class the file names itself still applies."
+			)
+			.addTextArea((area) => {
+				area
+					.setPlaceholder("Templates")
+					.setValue(this.plugin.settings.nonNoteFolders.map((f) => f.replace(/\/$/, "")).join("\n"));
+				// Saved when the box is left, not per keystroke: a half-typed "Archive/Templates"
+				// would list "Archive" for a moment, and every keystroke would rebuild the index.
+				// Also on hide(): a box removed while it has the focus fires no event everywhere.
+				// Compared with the text the box was drawn with, not with the live setting: the
+				// rename handler may have repaired the list while this tab was open, and an
+				// untouched box must not write the old list back over it.
+				let drawn = area.getValue();
+				let drawnFrom = this.plugin.settings.nonNoteFolders.join("\n");
+				this.commitNonNoteFolders = () => {
+					const text = area.getValue();
+					if (text === drawn) return;
+					// The list changed under the open box (a listed folder was renamed): the box
+					// holds the old names, so writing it would undo the repair. The edit is refused
+					// and said, never merged by guess.
+					if (this.plugin.settings.nonNoteFolders.join("\n") !== drawnFrom) {
+						new Notice(
+							"Fileclass: the folder list changed while the settings were open. " +
+								"Reopen the settings to edit it."
+						);
+						return;
+					}
+					drawn = text;
+					this.plugin.settings.nonNoteFolders = normalizeNonNoteFolders(text);
+					drawnFrom = this.plugin.settings.nonNoteFolders.join("\n");
+					void this.plugin.saveSettings().then(() => this.plugin.index.rebuild());
+				};
+				// "change", not "blur": it fires when the box is left with new text, and not when
+				// the window only loses focus over a half-typed line.
+				area.inputEl.addEventListener("change", () => this.commitNonNoteFolders?.());
+			});
+
 
 		new Setting(containerEl)
 			.setName("Bases folder")

@@ -27,6 +27,7 @@ import { hasAllowedValues, validateField } from "../fields/validate";
 import { resolveFieldValues } from "../fields/valuesIo";
 import { readFieldValue } from "../io/read";
 import { writeFieldValue } from "../io/write";
+import { inNonNoteFolder } from "../schema/nonNoteFolders";
 import { Field, isRootField } from "../schema/field";
 import { NoteDestination, chooseDestination, noteDestinations, safeFileName } from "../schema/newNote";
 import { fileClassBaseFile } from "../views/baseSync";
@@ -238,6 +239,7 @@ export function createFileclassApi(plugin: FileclassPlugin): FileclassApi {
 	const selectNotes = (fileClass: string, where?: Filter): TFile[] => {
 		const bound = app.vault
 			.getMarkdownFiles()
+			.filter((f) => !inNonNoteFolder(plugin.settings, f.path))
 			.filter((f) => index.getFileClasses(f).includes(fileClass));
 		return where ? bound.filter((f) => matchesFilter(readByName(f, where.field), where)) : bound;
 	};
@@ -387,10 +389,14 @@ export function createFileclassApi(plugin: FileclassPlugin): FileclassApi {
 			const f = fileOrNull(scope.path);
 			return f ? [f] : [];
 		}
+		// What is asked for by name is checked whatever it is: one path (above), or a folder that
+		// itself holds no notes ("validate my templates"). Any other sweep leaves the non-notes out.
 		let files = app.vault.getMarkdownFiles();
-		if (scope.folder) {
-			const prefix = scope.folder.replace(/\/+$/, "") + "/";
-			files = files.filter((f) => f.path.startsWith(prefix));
+		const folder = scope.folder?.trim().replace(/^\/+/, "").replace(/\/+$/, "");
+		const prefix = folder ? `${folder}/` : "";
+		if (prefix) files = files.filter((f) => f.path.startsWith(prefix));
+		if (!prefix || !inNonNoteFolder(plugin.settings, prefix)) {
+			files = files.filter((f) => !inNonNoteFolder(plugin.settings, f.path));
 		}
 		return files;
 	};
