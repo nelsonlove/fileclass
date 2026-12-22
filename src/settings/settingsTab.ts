@@ -107,14 +107,21 @@ export class FileclassSettingTab extends PluginSettingTab {
 					.setValue(this.plugin.settings.nonNoteFolders.map((f) => f.replace(/\/$/, "")).join("\n"));
 				// Saved when the box is left, not per keystroke: a half-typed "Archive/Templates"
 				// would list "Archive" for a moment, and every keystroke would rebuild the index.
-				// Also on hide(): a box removed while it has the focus does not fire blur everywhere.
+				// Also on hide(): a box removed while it has the focus fires no event everywhere.
+				// Compared with the text the box was drawn with, not with the live setting: the
+				// rename handler may have repaired the list while this tab was open, and an
+				// untouched box must not write the old list back over it.
+				let drawn = area.getValue();
 				this.commitNonNoteFolders = () => {
-					const next = normalizeNonNoteFolders(area.getValue());
-					if (next.join("\n") === this.plugin.settings.nonNoteFolders.join("\n")) return;
-					this.plugin.settings.nonNoteFolders = next;
+					const text = area.getValue();
+					if (text === drawn) return;
+					drawn = text;
+					this.plugin.settings.nonNoteFolders = normalizeNonNoteFolders(text);
 					void this.plugin.saveSettings().then(() => this.plugin.index.rebuild());
 				};
-				area.inputEl.addEventListener("blur", () => this.commitNonNoteFolders?.());
+				// "change", not "blur": it fires when the box is left with new text, and not when
+				// the window only loses focus over a half-typed line.
+				area.inputEl.addEventListener("change", () => this.commitNonNoteFolders?.());
 			});
 
 
