@@ -67,12 +67,6 @@ export interface FileclassSettings {
 	 * lists. A class the file names itself still resolves. Empty by default.
 	 */
 	nonNoteFolders: string[];
-	/**
-	 * Also treat a file excluded in Obsidian's settings (Files and links → Excluded files) as not
-	 * a note. Off by default: that setting means "hide from search", and with this on, hiding a
-	 * folder there also takes the global fileClass and the checks off its notes.
-	 */
-	nonNotesFollowExcludedFiles: boolean;
 	/** Open the note-fields modal on a note created with a class (#84). */
 	openFieldsOnCreate: boolean;
 	/**
@@ -155,7 +149,6 @@ export const DEFAULT_SETTINGS: FileclassSettings = {
 	insertFieldsOnBind: true,
 	insertRequiredFieldsOnly: false,
 	nonNoteFolders: [],
-	nonNotesFollowExcludedFiles: false,
 	openFieldsOnCreate: true,
 	reorderOnInsert: false,
 	schemaCanvasPath: "",

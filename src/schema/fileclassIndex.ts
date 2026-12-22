@@ -20,7 +20,7 @@ import {
 } from "./fileClass";
 import { computeAncestors, resolveInheritedFields } from "./inheritance";
 import { applyFieldOrder } from "./fieldOrder";
-import { isNonNote } from "./nonNoteFolders";
+import { inNonNoteFolder } from "./nonNoteFolders";
 import {
 	BindingOrigin,
 	FileBinding,
@@ -172,7 +172,7 @@ export class FileclassIndex extends Events {
 	registry(forFile?: TFile): FileClassRegistry {
 		const global =
 			forFile &&
-			(this.isClassNote(forFile) || isNonNote(this.app, this.host.settings, forFile.path))
+			(this.isClassNote(forFile) || inNonNoteFolder(this.host.settings, forFile.path))
 				? undefined
 				: this.host.settings.globalFileClass || undefined;
 		return {

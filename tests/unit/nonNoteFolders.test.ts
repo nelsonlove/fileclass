@@ -1,10 +1,7 @@
-import type { App } from "obsidian";
 import { describe, expect, it } from "vitest";
 
 import {
 	inNonNoteFolder,
-	isExcludedFile,
-	isNonNote,
 	normalizeNonNoteFolders,
 	renameNonNoteFolders,
 } from "../../src/schema/nonNoteFolders";
@@ -45,39 +42,6 @@ describe("inNonNoteFolder", () => {
 
 	it("is false for every path when the list is empty", () => {
 		expect(inNonNoteFolder({ nonNoteFolders: [] }, "Templates/Book.md")).toBe(false);
-	});
-});
-
-/** An app whose user excluded these prefixes, as Obsidian's cache answers it. */
-const appExcluding = (...prefixes: string[]): App =>
-	({ metadataCache: { isUserIgnored: (path: string) => prefixes.some((p) => path.startsWith(p)) } }) as unknown as App;
-
-describe("isExcludedFile", () => {
-	it("asks Obsidian's cache", () => {
-		const app = appExcluding("Archive/");
-		expect(isExcludedFile(app, "Archive/2019.md")).toBe(true);
-		expect(isExcludedFile(app, "Books/Dune.md")).toBe(false);
-	});
-
-	it("excludes nothing on an Obsidian without the call", () => {
-		expect(isExcludedFile({ metadataCache: {} } as unknown as App, "Archive/2019.md")).toBe(false);
-	});
-});
-
-describe("isNonNote", () => {
-	const app = appExcluding("Archive/");
-	const listed = { nonNoteFolders: ["Templates/"], nonNotesFollowExcludedFiles: false };
-
-	it("by default reads the plugin's list only: hiding a folder from search untypes nothing", () => {
-		expect(isNonNote(app, listed, "Templates/Book.md")).toBe(true);
-		expect(isNonNote(app, listed, "Archive/2019.md")).toBe(false);
-	});
-
-	it("with the toggle, adds Obsidian's excluded files to the list", () => {
-		const both = { ...listed, nonNotesFollowExcludedFiles: true };
-		expect(isNonNote(app, both, "Templates/Book.md")).toBe(true);
-		expect(isNonNote(app, both, "Archive/2019.md")).toBe(true);
-		expect(isNonNote(app, both, "Books/Dune.md")).toBe(false);
 	});
 });
 

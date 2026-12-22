@@ -117,20 +117,6 @@ export class FileclassSettingTab extends PluginSettingTab {
 				area.inputEl.addEventListener("blur", () => this.commitNonNoteFolders?.());
 			});
 
-		new Setting(containerEl)
-			.setName("Also follow Obsidian's excluded files")
-			.setDesc(
-				"Treat every file excluded in Files and links → Excluded files as holding no notes too. " +
-					"Careful: with this on, a folder you later hide from search also loses its global " +
-					"fileClass and its checks."
-			)
-			.addToggle((toggle) => {
-				toggle.setValue(this.plugin.settings.nonNotesFollowExcludedFiles).onChange(async (value) => {
-					this.plugin.settings.nonNotesFollowExcludedFiles = value;
-					await this.plugin.saveSettings();
-					this.plugin.index.rebuild();
-				});
-			});
 
 		new Setting(containerEl)
 			.setName("Bases folder")

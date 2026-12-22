@@ -199,8 +199,7 @@ is not one of the things a vault-wide class is describing.
 A second one, which you name: the **Folders that hold no notes** setting. A templates folder
 or a folder of embedded parts holds Markdown files, but not notes; list it, and its files carry
 no global class and stay out of the check and the note lists. A template there can then be
-body-only, or carry its class's fields empty, without being reported for it. A toggle beside
-it adds Obsidian's own *Excluded files* to that list, for a vault where the two are the same.
+body-only, or carry its class's fields empty, without being reported for it.
 
 When two bound classes declare **the same key**, the last one wins — `fileClass: [Book,
 Article]` reads as "a Book, and an Article on top", and the note has exactly one
