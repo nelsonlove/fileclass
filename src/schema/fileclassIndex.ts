@@ -20,6 +20,7 @@ import {
 } from "./fileClass";
 import { computeAncestors, resolveInheritedFields } from "./inheritance";
 import { applyFieldOrder } from "./fieldOrder";
+import { isNonNote } from "./nonNoteFolders";
 import {
 	BindingOrigin,
 	FileBinding,
@@ -164,10 +165,14 @@ export class FileclassIndex extends Events {
 	 * `Classes/Book.md` is not one of those things — it is the declaration itself. Measured
 	 * before the guard: setting a global class typed the whole class folder with it, so the
 	 * definitions showed up in their own class's views.
+	 *
+	 * The folders the user lists under **Folders that hold no notes** are the second exception:
+	 * a template or an embedded part is not one of the vault's notes either.
 	 */
 	registry(forFile?: TFile): FileClassRegistry {
 		const global =
-			forFile && this.isClassNote(forFile)
+			forFile &&
+			(this.isClassNote(forFile) || isNonNote(this.app, this.host.settings, forFile.path))
 				? undefined
 				: this.host.settings.globalFileClass || undefined;
 		return {

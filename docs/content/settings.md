@@ -14,6 +14,8 @@ All settings live under **Settings → Fileclass**.
 | **Class files folder** | Folder holding your fileClass notes. Any note here defines a fileClass (its name = the filename). |
 | **fileClass alias** | Frontmatter key that binds a note to its fileClass(es). Default `fileClass`. |
 | **Global fileClass** | A baseline carried by **every** note, on top of whatever classes it names itself; the note's own class wins any key both declare. Not applied to the class folder, whose notes declare classes rather than use them. Leave empty to disable. |
+| **Folders that hold no notes** | One folder per line; empty by default. For a templates folder or a folder of embedded parts: Markdown files that are not notes. A file in a listed folder gets no global fileClass, and is left out of validation sweeps, `listNotes` and bulk edits. A class the file names itself still applies. Separate from Obsidian's *Excluded files*, which only hides files from search and the graph. |
+| **Also follow Obsidian's excluded files** | Off by default. On: every file excluded in **Files and links → Excluded files** counts as holding no notes too, so one list serves both. Mind the consequence: a folder you later hide from search also loses its global fileClass and its checks. |
 | **Bases folder** | Where generated `<fileClass>.base` files are written. |
 | **fileClass icon** | Default icon for a fileClass without an explicit `icon` (each fileClass can override it, with a live preview + Lucide picker in its options). |
 | **Default date format** | moment.js format a `Date` field is **written** in when it declares no format of its own (e.g. `DD/MM/YYYY`). Blank stores the ISO form `YYYY-MM-DD`. |

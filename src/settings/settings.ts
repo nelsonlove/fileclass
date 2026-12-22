@@ -3,6 +3,7 @@
  * settings — only what the schema layer needs. Persisted via the plugin's
  * loadData/saveData.
  */
+import { normalizeNonNoteFolders } from "../schema/nonNoteFolders";
 import { DateFormatDefaults } from "../fields/dateFormats";
 import { UnknownKeysPosition } from "../schema/reorder";
 
@@ -60,6 +61,18 @@ export interface FileclassSettings {
 	 * needs no new syntax in a definition.
 	 */
 	insertRequiredFieldsOnly: boolean;
+	/**
+	 * Folders that hold no notes (templates, embedded parts), each with its trailing slash. A file
+	 * in one gets no global fileClass and is left out of validation sweeps and the API's note
+	 * lists. A class the file names itself still resolves. Empty by default.
+	 */
+	nonNoteFolders: string[];
+	/**
+	 * Also treat a file excluded in Obsidian's settings (Files and links → Excluded files) as not
+	 * a note. Off by default: that setting means "hide from search", and with this on, hiding a
+	 * folder there also takes the global fileClass and the checks off its notes.
+	 */
+	nonNotesFollowExcludedFiles: boolean;
 	/** Open the note-fields modal on a note created with a class (#84). */
 	openFieldsOnCreate: boolean;
 	/**
@@ -141,6 +154,8 @@ export const DEFAULT_SETTINGS: FileclassSettings = {
 	schemaLogArchives: 5,
 	insertFieldsOnBind: true,
 	insertRequiredFieldsOnly: false,
+	nonNoteFolders: [],
+	nonNotesFollowExcludedFiles: false,
 	openFieldsOnCreate: true,
 	reorderOnInsert: false,
 	schemaCanvasPath: "",
@@ -187,6 +202,7 @@ export function coerceSettings(data: unknown): FileclassSettings {
 		...merged,
 		classFilesPath: normalizeFolderPath(merged.classFilesPath),
 		basesFolder: normalizeFolderPath(merged.basesFolder),
+		nonNoteFolders: normalizeNonNoteFolders(merged.nonNoteFolders),
 		customColors: Array.isArray(merged.customColors)
 			? merged.customColors.filter((c): c is string => typeof c === "string")
 			: [],

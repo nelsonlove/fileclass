@@ -13,6 +13,7 @@ import { colorCircleInput } from "../ui/colorInput";
 import { applyDraggableModals } from "../ui/modalDrag";
 import { FolderSuggest } from "../ui/folderSuggest";
 import { UnknownKeysPosition } from "../schema/reorder";
+import { normalizeNonNoteFolders } from "../schema/nonNoteFolders";
 import { normalizeFolderPath } from "./settings";
 
 export class FileclassSettingTab extends PluginSettingTab {
@@ -79,6 +80,39 @@ export class FileclassSettingTab extends PluginSettingTab {
 				}
 				dropdown.setValue(current).onChange(async (value) => {
 					this.plugin.settings.globalFileClass = value;
+					await this.plugin.saveSettings();
+					this.plugin.index.rebuild();
+				});
+			});
+
+		new Setting(containerEl)
+			.setName("Folders that hold no notes")
+			.setDesc(
+				"One folder per line, for example a templates folder or a folder of embedded parts. " +
+					"A file in one gets no global fileClass, and is left out of validation and note lists. " +
+					"A class the file names itself still applies."
+			)
+			.addTextArea((area) => {
+				area
+					.setPlaceholder("Templates")
+					.setValue(this.plugin.settings.nonNoteFolders.map((f) => f.replace(/\/$/, "")).join("\n"))
+					.onChange(async (value) => {
+						this.plugin.settings.nonNoteFolders = normalizeNonNoteFolders(value);
+						await this.plugin.saveSettings();
+						this.plugin.index.rebuild();
+					});
+			});
+
+		new Setting(containerEl)
+			.setName("Also follow Obsidian's excluded files")
+			.setDesc(
+				"Treat every file excluded in Files and links → Excluded files as holding no notes too. " +
+					"Careful: with this on, a folder you later hide from search also loses its global " +
+					"fileClass and its checks."
+			)
+			.addToggle((toggle) => {
+				toggle.setValue(this.plugin.settings.nonNotesFollowExcludedFiles).onChange(async (value) => {
+					this.plugin.settings.nonNotesFollowExcludedFiles = value;
 					await this.plugin.saveSettings();
 					this.plugin.index.rebuild();
 				});
