@@ -10,6 +10,7 @@
  * Same shape as the rename migration and the bulk edit: count, list, confirm, then write.
  * Nothing here writes before the answer.
  */
+import { isNonNote } from "../schema/nonNoteFolders";
 import { App, Modal, Notice, Setting, TFile } from "obsidian";
 import { logEvent } from "../log/schemaLog";
 
@@ -38,6 +39,9 @@ export function notesMissingFields(
 ): InsertCandidate[] {
 	const out: InsertCandidate[] = [];
 	for (const file of plugin.app.vault.getMarkdownFiles()) {
+		// A template that names its class is not one of the class's notes: a bulk insert must not
+		// fill in the fields its author left out. Insert missing fields on the template itself still works.
+		if (isNonNote(plugin.app, plugin.settings, file.path)) continue;
 		if (!plugin.index.getFileClasses(file).includes(fileClassName)) continue;
 		const fields = plugin.index.getFields(file);
 		const missing = missingRootFields(fields, (f) => hasFieldKey(plugin.app, file, f));

@@ -8,6 +8,7 @@
  *      (default on); CTA "Apply (N)" writes only the kept rows.
  * Dry-run by default: nothing is written until Apply in step 2.
  */
+import { isNonNote } from "../schema/nonNoteFolders";
 import { App, Modal, Notice, Setting, TFile } from "obsidian";
 
 import type FileclassPlugin from "../../main";
@@ -214,7 +215,11 @@ export class BulkEditModal extends Modal {
 	private representativeFile(): TFile | null {
 		const bound = this.app.vault
 			.getMarkdownFiles()
-			.find((f) => this.plugin.index.getFileClasses(f).includes(this.fileClass));
+			.find(
+				(f) =>
+					!isNonNote(this.app, this.plugin.settings, f.path) &&
+					this.plugin.index.getFileClasses(f).includes(this.fileClass)
+			);
 		return bound ?? this.plugin.index.getFileClassFile(this.fileClass) ?? null;
 	}
 

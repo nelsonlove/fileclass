@@ -39,7 +39,7 @@ values — never `TFile` or field objects with methods); mutations return
 | `listNotes(fileClass, { columns?, where?, limit? })` | rows for a fileClass |
 | `baseTable(fileClass)` | the fileClass's base view as columns/rows |
 | `openSchema(fileClass)` | open the schema editor in the Obsidian window |
-| `validate(scope?)` | schema violations for a fileClass / path / folder / vault |
+| `validate(scope?)` | schema violations for a fileClass / path / folder / vault. A sweep leaves out the [folders that hold no notes](../settings/); a path, or such a folder asked for by name, is still checked. `listNotes` and the bulk writes leave them out too. |
 | `setValue(path, field, value)` | **validated** single write |
 | `clearValue(path, field)` | remove a field's key |
 | `insertMissing(path)` | add missing fields to a note (which fields those are follows the [**Insert only required fields**](../settings/) setting, as every other insertion does) |

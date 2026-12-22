@@ -95,12 +95,15 @@ export class FileclassSettingTab extends PluginSettingTab {
 			.addTextArea((area) => {
 				area
 					.setPlaceholder("Templates")
-					.setValue(this.plugin.settings.nonNoteFolders.map((f) => f.replace(/\/$/, "")).join("\n"))
-					.onChange(async (value) => {
-						this.plugin.settings.nonNoteFolders = normalizeNonNoteFolders(value);
-						await this.plugin.saveSettings();
-						this.plugin.index.rebuild();
-					});
+					.setValue(this.plugin.settings.nonNoteFolders.map((f) => f.replace(/\/$/, "")).join("\n"));
+				// Saved when the box is left, not per keystroke: a half-typed "Archive/Templates"
+				// would list "Archive" for a moment, and every keystroke would rebuild the index.
+				area.inputEl.addEventListener("blur", () => {
+					const next = normalizeNonNoteFolders(area.getValue());
+					if (next.join("\n") === this.plugin.settings.nonNoteFolders.join("\n")) return;
+					this.plugin.settings.nonNoteFolders = next;
+					void this.plugin.saveSettings().then(() => this.plugin.index.rebuild());
+				});
 			});
 
 		new Setting(containerEl)
